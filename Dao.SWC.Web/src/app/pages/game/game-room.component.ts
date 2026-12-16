@@ -31,6 +31,8 @@ import { DeckService } from '../../services/deck.service';
 import { GameHubService } from '../../services/game-hub.service';
 import { NotificationService } from '../../services/notification.service';
 import { NotificationsComponent } from '../../components/notifications/notifications.component';
+import { InviteFriendsComponent } from '../../components/invite-friends/invite-friends.component';
+import { FriendsService } from '../../services/friends.service';
 import { TouchCardDirective, TouchDragEvent, TouchDropEvent } from '../../directives/touch-card.directive';
 
 type CardZone = 'deck' | 'hand' | 'space' | 'ground' | 'character' | 'discard' | 'build';
@@ -50,7 +52,7 @@ const CARD_TYPE_BATTLE = 4;
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./game-room.component.scss'],
   templateUrl: './game-room.component.html',
-  imports: [ReactiveFormsModule, RouterLink, FormsModule, NotificationsComponent, TitleCasePipe, TouchCardDirective],
+  imports: [ReactiveFormsModule, RouterLink, FormsModule, NotificationsComponent, TitleCasePipe, TouchCardDirective, InviteFriendsComponent],
 })
 export class GameRoomComponent implements OnInit, OnDestroy {
   protected readonly RoomType = RoomType;
@@ -64,6 +66,7 @@ export class GameRoomComponent implements OnInit, OnDestroy {
   private gameHub = inject(GameHubService);
   private notifications = inject(NotificationService);
   private deckService = inject(DeckService);
+  protected friendsService = inject(FriendsService);
 
   roomCode = '';
   room = signal<GameRoomDto | null>(null);
@@ -1813,6 +1816,25 @@ export class GameRoomComponent implements OnInit, OnDestroy {
     // Convert URLs to clickable links
     const urlPattern = /(https?:\/\/[^\s<]+)/g;
     return escaped.replace(urlPattern, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+  }
+
+  /** Usernames of everyone in the room, for the invite list. */
+  roomPlayerNames = computed(() => this.room()?.players.map((p) => p.username) ?? []);
+
+  canAddFriend(username: string): boolean {
+    return (
+      username !== this.gameHub.currentUser &&
+      !this.friendsService.isFriend(username) &&
+      !this.friendsService.hasPendingRequestWith(username)
+    );
+  }
+
+  async addFriend(username: string): Promise<void> {
+    try {
+      this.notifications.success(await this.friendsService.sendRequest(username));
+    } catch (err) {
+      this.notifications.error(err instanceof Error ? err.message : 'Could not add friend.', 5000);
+    }
   }
 
   async kickPlayer(username: string): Promise<void> {

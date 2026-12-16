@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { FooterComponent } from '../footer/footer.component';
+import { GameInvitesComponent } from '../game-invites/game-invites.component';
 import { HeaderComponent } from '../header/header.component';
 import { NotificationsComponent } from '../notifications/notifications.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
@@ -19,6 +20,7 @@ import { SpinnerComponent } from '../spinner/spinner.component';
     SidebarComponent,
     SpinnerComponent,
     NotificationsComponent,
+    GameInvitesComponent,
   ],
   templateUrl: './layout.component.html',
   styleUrls: ['./layout.component.scss'],

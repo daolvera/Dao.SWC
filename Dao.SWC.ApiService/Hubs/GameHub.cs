@@ -1,7 +1,8 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Security.Claims;
 using Dao.SWC.ApiService.Extensions;
 using Dao.SWC.Core.Enums;
+using Dao.SWC.Core.Friends;
 using Dao.SWC.Core.GameRoom;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
@@ -9,9 +10,23 @@ using Microsoft.AspNetCore.SignalR;
 namespace Dao.SWC.ApiService.Hubs;
 
 [Authorize]
-public class GameHub(IGameRoomService gameRoomService, ILogger<GameHub> logger) : Hub
+public partial class GameHub(
+    IGameRoomService gameRoomService,
+    IFriendService friendService,
+    IUserPresenceTracker presenceTracker,
+    IGameInviteStore inviteStore,
+    ILogger<GameHub> logger
+) : Hub
 {
     private const string RoomPrefix = "room_";
+
+    // Primary-constructor parameters are only in scope in this file, so expose
+    // them to the friends/invites partial (GameHub.Friends.cs).
+    private IGameRoomService RoomService => gameRoomService;
+    private IFriendService FriendService => friendService;
+    private IUserPresenceTracker PresenceTracker => presenceTracker;
+    private IGameInviteStore InviteStore => inviteStore;
+    private ILogger<GameHub> Logger => logger;
 
     // Track which room each connection is in
     private static readonly ConcurrentDictionary<string, string> ConnectionRooms = new();
@@ -19,6 +34,7 @@ public class GameHub(IGameRoomService gameRoomService, ILogger<GameHub> logger) 
     public override async Task OnConnectedAsync()
     {
         logger.LogInformation("Client connected: {ConnectionId}", Context.ConnectionId);
+        await TrackPresenceAsync(connected: true);
         await base.OnConnectedAsync();
     }
 
@@ -34,6 +50,7 @@ public class GameHub(IGameRoomService gameRoomService, ILogger<GameHub> logger) 
                 userId
             );
         }
+        await TrackPresenceAsync(connected: false);
         await base.OnDisconnectedAsync(exception);
     }
 
@@ -130,6 +147,9 @@ public class GameHub(IGameRoomService gameRoomService, ILogger<GameHub> logger) 
         await Groups.AddToGroupAsync(Context.ConnectionId, GetRoomGroup(roomCode));
 
         logger.LogInformation("Player {UserId} joined room {RoomCode}", userId, roomCode);
+
+        // Any invite to this room has now been used.
+        inviteStore.Remove(userId, room.RoomCode);
 
         // Notify all players of updated state
         await SendRoomUpdateToGroupAsync(room);

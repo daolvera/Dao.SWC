@@ -70,6 +70,14 @@
                       }
                     </div>
                   }
+                  @if (canAddFriend(player.username)) {
+                    <button
+                      class="btn btn-outline-light btn-sm mt-2 me-1"
+                      (click)="addFriend(player.username)"
+                    >
+                      <i class="bi bi-person-plus"></i> Add friend
+                    </button>
+                  }
                   @if (isHost() && !player.isHost) {
                     <button
                       class="btn btn-outline-danger btn-sm mt-2"
@@ -86,6 +94,9 @@
                 </div>
               }
             </div>
+            @if (emptySlots().length > 0) {
+              <app-invite-friends [playerNames]="roomPlayerNames()" />
+            }
             @if (canStart()) {
               <p class="mt-3 text-success">Ready to start!</p>
             } @else if (room()!.isRestarting) {

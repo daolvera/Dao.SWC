@@ -7,11 +7,13 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FriendsPanelComponent } from '../../components/friends-panel/friends-panel.component';
 import { Alignment } from '../../models/dtos/card.dto';
 import { DeckListItemDto } from '../../models/dtos/deck.dto';
 import { RoomType } from '../../models/dtos/game.dto';
 import { DeckService } from '../../services/deck.service';
+import { FriendsService } from '../../services/friends.service';
 import { GameHubService } from '../../services/game-hub.service';
 
 @Component({
@@ -28,6 +30,14 @@ import { GameHubService } from '../../services/game-hub.service';
             <button class="btn btn-sm btn-primary" (click)="rejoinGame()">Rejoin</button>
             <button class="btn btn-sm btn-outline-secondary" (click)="dismissRejoin()">Dismiss</button>
           </div>
+        </div>
+      }
+
+      @if (invitedRoomCode()) {
+        <div class="alert alert-success mb-4">
+          <i class="bi bi-envelope-open me-2"></i>
+          You've been invited to room <strong>{{ invitedRoomCode() }}</strong>. Choose a deck
+          under <em>Join Room</em> to jump in.
         </div>
       }
 
@@ -240,17 +250,46 @@ import { GameHubService } from '../../services/game-hub.service';
           </div>
         </div>
       </div>
+
+      <div class="row">
+        <div class="col-lg-6 mb-4">
+          <app-friends-panel />
+        </div>
+        <div class="col-lg-6 mb-4">
+          <div class="card h-100">
+            <div class="card-header">
+              <h5 class="mb-0"><i class="bi bi-lightning me-2"></i>Playing with regulars</h5>
+            </div>
+            <div class="card-body small">
+              <ol class="mb-0 ps-3">
+                <li class="mb-2">Add the people you play with as friends.</li>
+                <li class="mb-2">
+                  Create a room. While it waits for players you can invite friends with one tap,
+                  including friends who are offline (they'll see it when they sign in).
+                </li>
+                <li>
+                  Your friends get a pop-up on whatever page they're on. Pressing
+                  <strong>Join</strong> seats them with the deck they last played; if that deck
+                  can't be used they land here with the code filled in.
+                </li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   `,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, FriendsPanelComponent],
 })
 export class LobbyComponent implements OnInit {
   protected readonly RoomType = RoomType;
   protected readonly Alignment = Alignment;
 
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private deckService = inject(DeckService);
   private gameHub = inject(GameHubService);
+  private friendsService = inject(FriendsService);
 
   // State
   decks = signal<DeckListItemDto[]>([]);
@@ -261,6 +300,7 @@ export class LobbyComponent implements OnInit {
   error = signal<string | null>(null);
   showRejoinAlert = signal(false);
   pendingRejoinCode = signal<string | null>(null);
+  invitedRoomCode = signal<string | null>(null);
 
   // Track selected deck for neutral detection
   createSelectedDeckId = signal<number | null>(null);
@@ -299,8 +339,15 @@ export class LobbyComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    const join = this.route.snapshot.queryParamMap.get('join');
+    if (join) {
+      const code = join.toUpperCase().slice(0, 6);
+      this.invitedRoomCode.set(code);
+      this.joinForm.patchValue({ roomCode: code });
+    }
     this.loadDecks();
     this.connectToHub();
+    this.friendsService.start();
   }
 
   private loadDecks(): void {
@@ -309,12 +356,28 @@ export class LobbyComponent implements OnInit {
       next: (decks) => {
         this.decks.set(decks);
         this.validDecks.set(decks.filter((d) => d.isValid));
+        this.preselectRememberedDeck();
         this.loadingDecks.set(false);
       },
       error: () => {
         this.loadingDecks.set(false);
       },
     });
+  }
+
+  /** Default both deck pickers to the deck you last played with. */
+  private preselectRememberedDeck(): void {
+    const remembered = this.friendsService.getRememberedDeck();
+    if (!remembered || !this.validDecks().some((d) => d.id === remembered.deckId)) return;
+    const patch = { deckId: remembered.deckId, playAsAlignment: remembered.playAsAlignment };
+    if (this.createForm.controls.deckId.value == null) {
+      this.createForm.patchValue(patch);
+      this.createSelectedDeckId.set(remembered.deckId);
+    }
+    if (this.joinForm.controls.deckId.value == null) {
+      this.joinForm.patchValue(patch);
+      this.joinSelectedDeckId.set(remembered.deckId);
+    }
   }
 
   private async connectToHub(): Promise<void> {
@@ -380,6 +443,7 @@ export class LobbyComponent implements OnInit {
         Number(deckId)!,
         playAsAlignment ?? undefined,
       );
+      this.friendsService.rememberDeck(Number(deckId), playAsAlignment ?? null);
       this.router.navigate(['/play', roomCode]);
     } catch (err) {
       this.error.set(err instanceof Error ? err.message : 'Failed to create room');
@@ -407,6 +471,7 @@ export class LobbyComponent implements OnInit {
         Number(deckId)!,
         playAsAlignment ?? undefined,
       );
+      this.friendsService.rememberDeck(Number(deckId), playAsAlignment ?? null);
       this.router.navigate(['/play', roomCode!.toUpperCase()]);
     } catch (err) {
       this.error.set(err instanceof Error ? err.message : 'Failed to join room');
