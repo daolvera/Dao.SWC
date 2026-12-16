@@ -1,16 +1,18 @@
-using Azure.Identity;
+﻿using Azure.Identity;
 using Dao.SWC.ApiService.Extensions;
 using Dao.SWC.ApiService.Hubs;
 using Dao.SWC.Core;
 using Dao.SWC.Core.Authentication;
 using Dao.SWC.Core.CardImport;
 using Dao.SWC.Core.Decks;
+using Dao.SWC.Core.Friends;
 using Dao.SWC.Core.GameRoom;
 using Dao.SWC.Services.Authentication;
 using Dao.SWC.Services.CardImport;
 using Dao.SWC.Services.Data;
 using Dao.SWC.Services.DeckImport;
 using Dao.SWC.Services.Decks;
+using Dao.SWC.Services.Friends;
 using Dao.SWC.Services.GameRoom;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
@@ -80,6 +82,12 @@ builder.Services.AddSignalR();
 // Game room storage (singleton for in-memory state)
 builder.Services.AddSingleton<IGameRoomStorage, GameRoomStorage>();
 builder.Services.AddScoped<IGameRoomService, GameRoomService>();
+
+// Friends, presence and game invites
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IUserPresenceTracker, UserPresenceTracker>();
+builder.Services.AddSingleton<IGameInviteStore, GameInviteStore>();
+builder.Services.AddScoped<IFriendService, FriendService>();
 
 // Add services to the container.
 builder.Services.AddProblemDetails();

@@ -15,6 +15,7 @@ public class SwcDbContext : IdentityDbContext<AppUser>
     public DbSet<Card> Cards => Set<Card>();
     public DbSet<Deck> Decks => Set<Deck>();
     public DbSet<DeckCard> DeckCards => Set<DeckCard>();
+    public DbSet<Friendship> Friendships => Set<Friendship>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -74,6 +75,31 @@ public class SwcDbContext : IdentityDbContext<AppUser>
                 .WithMany(c => c.DeckCards)
                 .HasForeignKey(dc => dc.CardId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Friendship configuration
+        modelBuilder.Entity<Friendship>(entity =>
+        {
+            entity.HasKey(f => f.Id);
+            entity.Property(f => f.RequesterId).IsRequired();
+            entity.Property(f => f.AddresseeId).IsRequired();
+
+            // SQL Server rejects two cascading paths to AspNetUsers, so only the
+            // requester side cascades. Delete a user's addressee rows before deleting the user.
+            entity
+                .HasOne(f => f.Requester)
+                .WithMany()
+                .HasForeignKey(f => f.RequesterId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity
+                .HasOne(f => f.Addressee)
+                .WithMany()
+                .HasForeignKey(f => f.AddresseeId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasIndex(f => new { f.RequesterId, f.AddresseeId }).IsUnique();
+            entity.HasIndex(f => f.AddresseeId);
         });
     }
 }

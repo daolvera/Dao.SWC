@@ -14,6 +14,7 @@ import {
   RoomType,
   StackResultDto,
 } from '../models/dtos/game.dto';
+import { GameInviteDto } from '../models/dtos/friend.dto';
 import { AuthService } from './auth.service';
 
 interface SignalRTokenResponse {
@@ -41,6 +42,14 @@ export class GameHubService {
   public kicked$ = new Subject<string>();
   public error$ = new Subject<string>();
   public chatMessage$ = new Subject<ChatMessage>();
+
+  // Friends & invites
+  public friendPresenceChanged$ = new Subject<{ userId: string; isOnline: boolean }>();
+  public friendsChanged$ = new Subject<void>();
+  public gameInviteReceived$ = new Subject<GameInviteDto>();
+  public gameInviteDeclined$ = new Subject<string>();
+  /** Emits after a dropped connection comes back (presence and invites may be stale). */
+  public reconnected$ = new Subject<void>();
 
   get currentUser(): string | null {
     return this._currentUser;
@@ -165,6 +174,22 @@ export class GameHubService {
       this.chatMessage$.next({ username, message });
     });
 
+    this.hubConnection.on('FriendPresenceChanged', (userId: string, isOnline: boolean) => {
+      this.friendPresenceChanged$.next({ userId, isOnline });
+    });
+
+    this.hubConnection.on('FriendsChanged', () => {
+      this.friendsChanged$.next();
+    });
+
+    this.hubConnection.on('GameInviteReceived', (invite: GameInviteDto) => {
+      this.gameInviteReceived$.next(invite);
+    });
+
+    this.hubConnection.on('GameInviteDeclined', (name: string) => {
+      this.gameInviteDeclined$.next(name);
+    });
+
     this.hubConnection.onreconnecting(() => {
       this.isConnected.set(false);
     });
@@ -174,6 +199,7 @@ export class GameHubService {
       if (this._currentRoomCode) {
         this.reconnect(this._currentRoomCode);
       }
+      this.reconnected$.next();
     });
 
     this.hubConnection.onclose(() => {
@@ -242,6 +268,30 @@ export class GameHubService {
     await this.hubConnection.invoke('LeaveRoom', this._currentRoomCode);
     this._currentRoomCode = null;
     localStorage.removeItem('swc_last_room_code');
+  }
+
+  // Friends & invites
+
+  /** Invite a friend to the room you're in. Throws with the server's reason on failure. */
+  async inviteFriend(friendUserId: string): Promise<void> {
+    if (!this.hubConnection) throw new Error('Not connected');
+    this._pendingError = null;
+    const ok = await this.hubConnection.invoke<boolean>('InviteFriend', friendUserId);
+    if (!ok) {
+      const message = this._pendingError || 'Could not send invite';
+      this._pendingError = null;
+      throw new Error(message);
+    }
+  }
+
+  async getPendingInvites(): Promise<GameInviteDto[]> {
+    if (!this.hubConnection) return [];
+    return await this.hubConnection.invoke<GameInviteDto[]>('GetPendingInvites');
+  }
+
+  async declineInvite(roomCode: string): Promise<void> {
+    if (!this.hubConnection) return;
+    await this.hubConnection.invoke('DeclineInvite', roomCode);
   }
 
   async kickPlayer(username: string): Promise<void> {
