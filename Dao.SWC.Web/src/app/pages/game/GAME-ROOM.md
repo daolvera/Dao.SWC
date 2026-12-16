@@ -187,6 +187,19 @@ The `isTeamMode` computed signal (`room.roomType !== RoomType.OneVOne`) gates ne
 | **Card Ownership** | Check `card.ownerUserId === currentUser` | Always `true` for own cards |
 | **Arena Cards Access** | `getMyArenaCards()` → `myTeamArenas()` | `getMyArenaCards()` → `myPlayer()?.arenas` |
 
+### Team Assignment by Alignment
+
+Players are assigned to teams based on their **effective alignment** (Light or Dark):
+
+- **Team1** = same alignment as host
+- **Team2** = opposite alignment from host
+
+For example, if the host plays Light side:
+- All Light players → Team1 (allies)
+- All Dark players → Team2 (opponents)
+
+This ensures `myTeam`, `opponentTeam`, `teammates()`, and `opponentTeamPlayers()` return correct groups. The computed signals rely on the `Team` enum, which is set by the backend `DetermineTeamByAlignment()` method in `GameRoomService.cs`.
+
 ### Template Branching
 
 In the HTML, the arena grid has two major branches:

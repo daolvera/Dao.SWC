@@ -289,8 +289,11 @@
                                 <div class="tapped-indicator small">TAP</div>
                               }
                               @if (card.isRetreated) {
-                                <div class="retreated-indicator small">RETREAT</div>
-                              }
+                              <div class="retreated-indicator small">RETREAT</div>
+                            }
+                            @if (card.isInReserves) {
+                              <div class="reserves-indicator small">RESERVES</div>
+                            }
                               @if (card.counter !== null && card.counter !== undefined) {
                                 <div class="counter-badge small">{{ card.counter }}</div>
                               }
@@ -431,8 +434,11 @@
                                 <div class="tapped-indicator small">TAP</div>
                               }
                               @if (card.isRetreated) {
-                                <div class="retreated-indicator small">RETREAT</div>
-                              }
+                              <div class="retreated-indicator small">RETREAT</div>
+                            }
+                            @if (card.isInReserves) {
+                              <div class="reserves-indicator small">RESERVES</div>
+                            }
                               @if (card.counter !== null && card.counter !== undefined) {
                                 <div class="counter-badge small">{{ card.counter }}</div>
                               }
@@ -573,8 +579,11 @@
                                 <div class="tapped-indicator small">TAP</div>
                               }
                               @if (card.isRetreated) {
-                                <div class="retreated-indicator small">RETREAT</div>
-                              }
+                              <div class="retreated-indicator small">RETREAT</div>
+                            }
+                            @if (card.isInReserves) {
+                              <div class="reserves-indicator small">RESERVES</div>
+                            }
                               @if (card.counter !== null && card.counter !== undefined) {
                                 <div class="counter-badge small">{{ card.counter }}</div>
                               }
@@ -711,8 +720,11 @@
                                 <div class="tapped-indicator small">TAP</div>
                               }
                               @if (card.isRetreated) {
-                                <div class="retreated-indicator small">RETREAT</div>
-                              }
+                              <div class="retreated-indicator small">RETREAT</div>
+                            }
+                            @if (card.isInReserves) {
+                              <div class="reserves-indicator small">RESERVES</div>
+                            }
                               @if (card.counter !== null && card.counter !== undefined) {
                                 <div class="counter-badge small">{{ card.counter }}</div>
                               }
@@ -843,8 +855,11 @@
                                 <div class="tapped-indicator small">TAP</div>
                               }
                               @if (card.isRetreated) {
-                                <div class="retreated-indicator small">RETREAT</div>
-                              }
+                              <div class="retreated-indicator small">RETREAT</div>
+                            }
+                            @if (card.isInReserves) {
+                              <div class="reserves-indicator small">RESERVES</div>
+                            }
                               @if (card.counter !== null && card.counter !== undefined) {
                                 <div class="counter-badge small">{{ card.counter }}</div>
                               }
@@ -975,8 +990,11 @@
                                 <div class="tapped-indicator small">TAP</div>
                               }
                               @if (card.isRetreated) {
-                                <div class="retreated-indicator small">RETREAT</div>
-                              }
+                              <div class="retreated-indicator small">RETREAT</div>
+                            }
+                            @if (card.isInReserves) {
+                              <div class="reserves-indicator small">RESERVES</div>
+                            }
                               @if (card.counter !== null && card.counter !== undefined) {
                                 <div class="counter-badge small">{{ card.counter }}</div>
                               }
@@ -1159,6 +1177,9 @@
                             @if (card.isRetreated) {
                               <div class="retreated-indicator small">RETREAT</div>
                             }
+                            @if (card.isInReserves) {
+                              <div class="reserves-indicator small">RESERVES</div>
+                            }
                             @if (card.counter !== null && card.counter !== undefined) {
                               <div class="counter-badge small">{{ card.counter }}</div>
                             }
@@ -1336,6 +1357,9 @@
                             }
                             @if (card.isRetreated) {
                               <div class="retreated-indicator small">RETREAT</div>
+                            }
+                            @if (card.isInReserves) {
+                              <div class="reserves-indicator small">RESERVES</div>
                             }
                             @if (card.counter !== null && card.counter !== undefined) {
                               <div class="counter-badge small">{{ card.counter }}</div>
@@ -1518,6 +1542,9 @@
                             @if (card.isRetreated) {
                               <div class="retreated-indicator small">RETREAT</div>
                             }
+                            @if (card.isInReserves) {
+                              <div class="reserves-indicator small">RESERVES</div>
+                            }
                             @if (card.counter !== null && card.counter !== undefined) {
                               <div class="counter-badge small">{{ card.counter }}</div>
                             }
@@ -1641,6 +1668,8 @@
                 (dragover)="onDragOver($event)"
                 (drop)="onDrop($event, 'build')"
                 [class.drag-over]="dragOverZone() === 'build'"
+                appTouchCard
+                (longPress)="showBuildZone.set(true)"
               >
                 <div class="zone-label">BUILD ({{ myBuildZone().length }})</div>
                 <div class="build-stack">
@@ -1964,6 +1993,9 @@
               <hr class="context-menu-divider" />
               <button class="context-menu-item" (click)="toggleCardRetreatFromMenu()">
                 {{ cardMenuCard()!.isRetreated ? 'Un-retreat' : 'Retreat' }}
+              </button>
+              <button class="context-menu-item" (click)="toggleCardReservesFromMenu()">
+                {{ cardMenuCard()!.isInReserves ? 'Leave Reserves' : 'Reserves' }}
               </button>
               <button class="context-menu-item" (click)="moveToBuildFromMenu()">
                 Move to Build
@@ -2670,3 +2702,4 @@
     </div>
   }
 </div>
+

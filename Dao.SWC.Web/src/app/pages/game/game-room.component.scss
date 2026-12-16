@@ -6,7 +6,12 @@
       .game-container {
         display: flex;
         flex-direction: column;
-        height: 100vh;
+        /* Fill the full-bleed layout slot (sized to 100dvh) rather than 100vh, which on
+           iPad Safari is taller than the visible area and pushed the hand off-screen. */
+        height: 100%;
+        /* Keep the hand clear of the iPad home indicator */
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        overscroll-behavior: none;
         background:
           linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)),
           url('/assets/arena-back.jpg') center center / cover no-repeat;
@@ -580,6 +585,7 @@
         gap: 3px;
         align-content: flex-start;
         overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 2px;
         touch-action: pan-y;
       }
@@ -859,6 +865,7 @@
         gap: 0.75rem;
         overflow-x: scroll;
         overflow-y: hidden;
+        overscroll-behavior: contain;
         padding: 0.5rem 0;
         flex: 1;
         align-items: center;
@@ -1093,6 +1100,7 @@
         padding: 0.5rem;
         height: 100%;
         overflow-y: auto;
+        overscroll-behavior: contain;
       }
 
       .panel-section {
@@ -1135,6 +1143,7 @@
         min-height: 80px;
         max-height: 150px;
         overflow-y: auto;
+        overscroll-behavior: contain;
         background: rgba(0, 0, 0, 0.3);
         border-radius: 4px;
         padding: 0.5rem;
@@ -1743,6 +1752,28 @@
       }
 
       .retreated-indicator.small {
+        font-size: 0.35rem;
+        padding: 1px 2px;
+      }
+
+      .reserves-indicator {
+        position: absolute;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 100, 180, 0.9);
+        color: white;
+        font-size: 0.45rem;
+        font-weight: bold;
+        padding: 1px 4px;
+        border-radius: 2px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+        z-index: 5;
+      }
+
+      .reserves-indicator.small {
         font-size: 0.35rem;
         padding: 1px 2px;
       }

@@ -46,13 +46,42 @@ export class GameHubService {
     return this._currentUser;
   }
 
-  async connect(): Promise<void> {
+  async connect(maxRetries = 3): Promise<void> {
     if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
       return;
     }
 
+    let lastError: Error | null = null;
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        await this.attemptConnect();
+        return; // Success
+      } catch (err) {
+        lastError = err instanceof Error ? err : new Error(String(err));
+        console.warn(`SignalR connection attempt ${attempt}/${maxRetries} failed:`, lastError.message);
+
+        if (attempt < maxRetries) {
+          // Exponential backoff: 1s, 2s, 4s (capped at 5s)
+          const delay = Math.min(1000 * Math.pow(2, attempt - 1), 5000);
+          console.log(`Retrying in ${delay}ms...`);
+          await this.delay(delay);
+        }
+      }
+    }
+
+    // All retries exhausted
+    this.connectionError.set('Failed to connect to game server after multiple attempts');
+    this.isConnected.set(false);
+    throw lastError ?? new Error('Connection failed');
+  }
+
+  private async attemptConnect(): Promise<void> {
     // Fetch the access token for SignalR (WebSockets can't use cookies)
-    await this.fetchAccessToken();
+    const tokenFetched = await this.fetchAccessToken();
+    if (!tokenFetched) {
+      throw new Error('Failed to fetch SignalR access token');
+    }
 
     const hubUrl = environment.apiUrl + '/gamehub';
 
@@ -61,26 +90,23 @@ export class GameHubService {
         withCredentials: true,
         accessTokenFactory: () => this._accessToken ?? '',
       })
-      .withAutomaticReconnect()
+      .withAutomaticReconnect([0, 1000, 2000, 5000, 10000]) // Retry delays after disconnect
       .configureLogging(signalR.LogLevel.Information)
       .build();
 
     this.setupEventHandlers();
 
-    try {
-      await this.hubConnection.start();
-      this.isConnected.set(true);
-      this.connectionError.set(null);
-      console.log('SignalR Connected');
-    } catch (err) {
-      console.error('SignalR Connection Error:', err);
-      this.connectionError.set('Failed to connect to game server');
-      this.isConnected.set(false);
-      throw err;
-    }
+    await this.hubConnection.start();
+    this.isConnected.set(true);
+    this.connectionError.set(null);
+    console.log('SignalR Connected');
   }
 
-  private async fetchAccessToken(): Promise<void> {
+  private delay(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  private async fetchAccessToken(): Promise<boolean> {
     try {
       const response = await fetch(environment.apiUrl + '/Auth/signalr-token', {
         credentials: 'include',
@@ -88,13 +114,16 @@ export class GameHubService {
       if (response.ok) {
         const data: SignalRTokenResponse = await response.json();
         this._accessToken = data.accessToken;
+        return true;
       } else {
         console.error('Failed to fetch SignalR token:', response.status);
         this._accessToken = null;
+        return false;
       }
     } catch (err) {
       console.error('Error fetching SignalR token:', err);
       this._accessToken = null;
+      return false;
     }
   }
 
@@ -329,6 +358,11 @@ export class GameHubService {
   async toggleCardRetreat(cardInstanceId: string): Promise<void> {
     if (!this.hubConnection || !this._currentRoomCode) return;
     await this.hubConnection.invoke('ToggleCardRetreat', cardInstanceId);
+  }
+
+  async toggleCardReserves(cardInstanceId: string): Promise<void> {
+    if (!this.hubConnection || !this._currentRoomCode) return;
+    await this.hubConnection.invoke('ToggleCardReserves', cardInstanceId);
   }
 
   async moveFromBuild(cardInstanceId: string, arena: string): Promise<PlayCardResultDto> {

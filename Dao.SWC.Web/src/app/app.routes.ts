@@ -44,6 +44,7 @@ export const routes: Routes = [
   {
     path: 'play/:roomCode',
     canActivate: [authGuard],
+    data: { fullBleed: true },
     loadComponent: () =>
       import('./pages/game/game-room.component').then((m) => m.GameRoomComponent),
   },

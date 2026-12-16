@@ -9,9 +9,9 @@ public class TeamData
     public Team Team { get; set; }
 
     /// <summary>
-    /// Shared force counter for the team. Starts at 4.
+    /// Shared force counter for the team. Starts at 8 for team modes.
     /// </summary>
-    public int Force { get; set; } = 4;
+    public int Force { get; set; } = 8;
 
     /// <summary>
     /// Shared build counter for the team. Starts at 60.

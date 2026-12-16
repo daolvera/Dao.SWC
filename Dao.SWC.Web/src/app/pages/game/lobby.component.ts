@@ -326,7 +326,7 @@ export class LobbyComponent implements OnInit {
         this.showRejoinAlert.set(true);
       }
     } catch {
-      this.error.set('Failed to connect to game server');
+      this.error.set('Failed to connect to game server. Please refresh the page to try again.');
     }
   }
 

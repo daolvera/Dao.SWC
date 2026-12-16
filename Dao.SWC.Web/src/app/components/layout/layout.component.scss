@@ -8,3 +8,25 @@
     padding-top: 1rem;
   }
 }
+
+// Full-bleed pages (game room): lock the layout to the *visible* viewport so the
+// document never scrolls. 100dvh tracks iPad/iOS Safari's collapsing toolbars;
+// 100vh is the fallback for browsers without dvh support.
+.layout-container.full-bleed {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+
+  .main-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-top: 0;
+  }
+
+  .full-bleed-content {
+    flex: 1;
+    min-height: 0;
+  }
+}

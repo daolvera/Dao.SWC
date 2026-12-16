@@ -125,8 +125,8 @@ public class GameRoomService : IGameRoomService
             return JoinRoomResult.Succeeded(room);
         }
 
-        // Auto-assign team based on room type and current players
-        var team = DetermineTeam(room);
+        // Auto-assign team based on alignment (same as host = Team1, opposite = Team2)
+        var team = DetermineTeamByAlignment(room, effectiveAlignment);
 
         var player = new GamePlayer
         {
@@ -1366,6 +1366,37 @@ public class GameRoomService : IGameRoomService
         return Task.FromResult<CardInstance?>(card);
     }
 
+    public Task<CardInstance?> ToggleCardReservesAsync(
+        string roomCode,
+        string userId,
+        Guid cardInstanceId
+    )
+    {
+        if (!_rooms.TryGetValue(roomCode.ToUpperInvariant(), out var room))
+        {
+            return Task.FromResult<CardInstance?>(null);
+        }
+
+        var player = room.GetPlayer(userId);
+        if (player == null)
+        {
+            return Task.FromResult<CardInstance?>(null);
+        }
+
+        var card = player.Cards.FirstOrDefault(c =>
+            c.InstanceId == cardInstanceId && c.Zone == CardZone.PlayArea
+        );
+
+        if (card == null)
+        {
+            return Task.FromResult<CardInstance?>(null);
+        }
+
+        card.IsInReserves = !card.IsInReserves;
+
+        return Task.FromResult<CardInstance?>(card);
+    }
+
     public Task<PlayCardResult> MoveFromBuildAsync(
         string roomCode,
         string userId,
@@ -1659,7 +1690,7 @@ public class GameRoomService : IGameRoomService
         foreach (var player in room.Players)
         {
             player.Cards.Clear();
-            player.Force = 4;
+            player.Force = room.RoomType == RoomType.OneVsOne ? 4 : 8;
             player.BuildCounter = room.RoomType == RoomType.OneVsOne ? 30 : 60;
             // Preserve DeckId, DeckName, and DeckAlignment so players can keep their previous deck
             player.SpaceArenaRetreated = false;
@@ -1715,13 +1746,16 @@ public class GameRoomService : IGameRoomService
         return new string(code);
     }
 
-    private static Team DetermineTeam(Core.GameRoom.GameRoom room)
+    private static Team DetermineTeamByAlignment(Core.GameRoom.GameRoom room, Alignment joinerAlignment)
     {
-        var team1Count = room.Players.Count(p => p.Team == Team.Team1);
-        var team2Count = room.Players.Count(p => p.Team == Team.Team2);
+        var host = room.Players.FirstOrDefault(p => p.UserId == room.HostUserId);
+        if (host == null)
+        {
+            return Team.Team1;
+        }
 
-        // Balance teams
-        return team1Count <= team2Count ? Team.Team1 : Team.Team2;
+        // Host is always Team1. Same alignment as host → Team1, opposite → Team2
+        return joinerAlignment == host.EffectiveAlignment ? Team.Team1 : Team.Team2;
     }
 
     private async Task LoadPlayerDeckAsync(GamePlayer player)
@@ -1894,6 +1928,7 @@ public class GameRoomService : IGameRoomService
         cardToStack.Zone = CardZone.PlayArea;
         cardToStack.Arena = targetCard.Arena;
         cardToStack.StackParentId = targetCard.InstanceId;
+        cardToStack.OwnerUserId = player.DisplayName; // Set owner for team mode
 
         // Add to target's stacked list
         targetCard.StackedUnderIds.Add(cardToStack.InstanceId);

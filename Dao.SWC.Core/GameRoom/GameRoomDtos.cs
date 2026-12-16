@@ -73,6 +73,7 @@ public record CardInstanceDto(
     bool IsTapped,
     bool IsFaceDown,
     bool IsRetreated,
+    bool IsInReserves,
     int? Counter,
     int? Damage,
     string? StackParentId,
