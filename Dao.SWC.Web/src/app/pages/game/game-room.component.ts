@@ -1139,6 +1139,13 @@ export class GameRoomComponent implements OnInit, OnDestroy {
       this.closeCardMenu();
     }
   }
+  async toggleCardReservesFromMenu(): Promise<void> {
+    const card = this.cardMenuCard();
+    if (card) {
+      await this.gameHub.toggleCardReserves(card.instanceId);
+      this.closeCardMenu();
+    }
+  }
 
   // Build card context menu methods
   openBuildCardMenu(event: MouseEvent, card: CardInstanceDto): void {

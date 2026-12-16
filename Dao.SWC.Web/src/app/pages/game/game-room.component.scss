@@ -1749,6 +1749,28 @@
         padding: 1px 2px;
       }
 
+      .reserves-indicator {
+        position: absolute;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 100, 180, 0.9);
+        color: white;
+        font-size: 0.45rem;
+        font-weight: bold;
+        padding: 1px 4px;
+        border-radius: 2px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+        z-index: 5;
+      }
+
+      .reserves-indicator.small {
+        font-size: 0.35rem;
+        padding: 1px 2px;
+      }
+
       /* Context Menu */
       .context-menu {
         position: fixed;

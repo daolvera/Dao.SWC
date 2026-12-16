@@ -275,6 +275,11 @@ public interface IGameRoomService
     Task<CardInstance?> ToggleCardRetreatAsync(string roomCode, string userId, Guid cardInstanceId);
 
     /// <summary>
+    /// Toggle reserves state of an individual card in play.
+    /// </summary>
+    Task<CardInstance?> ToggleCardReservesAsync(string roomCode, string userId, Guid cardInstanceId);
+
+    /// <summary>
     /// Update a player's Build counter.
     /// </summary>
     Task<bool> UpdateBuildCounterAsync(string roomCode, string userId, int buildCounter);

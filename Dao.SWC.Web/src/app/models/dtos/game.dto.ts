@@ -74,6 +74,7 @@ export interface CardInstanceDto {
   isTapped: boolean;
   isFaceDown: boolean;
   isRetreated: boolean;
+  isInReserves: boolean;
   counter: number | null;
   damage: number | null;
   stackParentId: string | null;

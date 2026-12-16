@@ -36,6 +36,7 @@ function makeCard(overrides: Partial<CardInstanceDto> = {}): CardInstanceDto {
     isTapped: false,
     isFaceDown: false,
     isRetreated: false,
+    isInReserves: false,
     counter: null,
     damage: null,
     stackParentId: null,

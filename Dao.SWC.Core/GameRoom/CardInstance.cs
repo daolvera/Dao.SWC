@@ -30,7 +30,24 @@ public class CardInstance
     /// </summary>
     public string? Version { get; set; }
 
-    public CardZone Zone { get; set; } = CardZone.Deck;
+    /// <summary>
+    /// The zone the card is in. Leaving the play area clears in-play-only state
+    /// such as <see cref="IsInReserves"/>, so a card never re-enters play still marked.
+    /// </summary>
+    public CardZone Zone
+    {
+        get => _zone;
+        set
+        {
+            _zone = value;
+            if (value != CardZone.PlayArea)
+            {
+                IsInReserves = false;
+            }
+        }
+    }
+
+    private CardZone _zone = CardZone.Deck;
 
     /// <summary>
     /// Which arena the card is in (space, ground, character).
@@ -63,6 +80,11 @@ public class CardInstance
     /// Whether the card is retreated (moved to back of arena).
     /// </summary>
     public bool IsRetreated { get; set; }
+
+    /// <summary>
+    /// Whether the card is in reserves (temporarily out of combat).
+    /// </summary>
+    public bool IsInReserves { get; set; }
 
     /// <summary>
     /// Position index within the zone (e.g., position in play area).

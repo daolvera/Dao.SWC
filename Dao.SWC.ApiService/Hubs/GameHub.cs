@@ -758,6 +758,30 @@ public class GameHub(IGameRoomService gameRoomService, ILogger<GameHub> logger) 
     }
 
     /// <summary>
+    /// Toggle reserves state of an individual card in play.
+    /// </summary>
+    public async Task ToggleCardReserves(string cardInstanceId)
+    {
+        var userId = Context.User?.GetAppUserId();
+        var roomCode = GetCurrentRoomCode();
+        if (userId == null || roomCode == null)
+            return;
+
+        if (!Guid.TryParse(cardInstanceId, out var instanceGuid))
+            return;
+
+        var card = await gameRoomService.ToggleCardReservesAsync(roomCode, userId, instanceGuid);
+        if (card != null)
+        {
+            var room = gameRoomService.GetRoom(roomCode);
+            if (room != null)
+            {
+                await SendRoomUpdateToGroupAsync(room);
+            }
+        }
+    }
+
+    /// <summary>
     /// Toggle whether the current player's hand is visible to opponents.
     /// </summary>
     public async Task ToggleShowHandToOpponents()
@@ -971,6 +995,7 @@ public class GameHub(IGameRoomService gameRoomService, ILogger<GameHub> logger) 
             card.IsTapped,
             card.IsFaceDown,
             card.IsRetreated,
+            card.IsInReserves,
             card.Counter,
             card.Damage,
             card.StackParentId?.ToString(),
