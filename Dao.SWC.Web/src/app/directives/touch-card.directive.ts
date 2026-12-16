@@ -38,6 +38,7 @@ export class TouchCardDirective implements OnDestroy {
   private touchStartY = 0;
   private isDragging = false;
   private longPressTriggered = false;
+  private isScrolling = false;
 
   private static readonly LONG_PRESS_DURATION = 500;
   private static readonly MOVE_THRESHOLD = 10;
@@ -68,6 +69,7 @@ export class TouchCardDirective implements OnDestroy {
     this.touchStartY = touch.clientY;
     this.isDragging = false;
     this.longPressTriggered = false;
+    this.isScrolling = false;
 
     // Start long press timer (no preventDefault here — allows native scroll)
     this.longPressTimer = setTimeout(() => {
@@ -87,9 +89,23 @@ export class TouchCardDirective implements OnDestroy {
     const deltaX = Math.abs(touch.clientX - this.touchStartX);
     const deltaY = Math.abs(touch.clientY - this.touchStartY);
 
-    // If moved beyond threshold, cancel long press and start drag
+    // Once this gesture has been handed to native scrolling, leave it alone.
+    if (this.isScrolling) return;
+
+    // If moved beyond threshold, cancel long press and decide: scroll or drag
     if (deltaX > TouchCardDirective.MOVE_THRESHOLD || deltaY > TouchCardDirective.MOVE_THRESHOLD) {
       this.cancelLongPress();
+
+      if (!this.isDragging && !this.longPressTriggered) {
+        // A swipe along an axis that a parent can scroll (e.g. sideways across the
+        // hand, or down a full arena) is a scroll, not a drag. Also yield if the
+        // browser already started scrolling (touchmove is no longer cancelable on iOS).
+        const axis = deltaX >= deltaY ? 'x' : 'y';
+        if (!this.touchDraggable || !event.cancelable || this.canAncestorScroll(axis)) {
+          this.isScrolling = true;
+          return;
+        }
+      }
 
       if (this.touchDraggable && !this.isDragging && !this.longPressTriggered) {
         this.isDragging = true;
@@ -127,13 +143,33 @@ export class TouchCardDirective implements OnDestroy {
 
     this.isDragging = false;
     this.longPressTriggered = false;
+    this.isScrolling = false;
   };
 
   private onTouchCancel = (): void => {
     this.cancelLongPress();
     this.isDragging = false;
     this.longPressTriggered = false;
+    this.isScrolling = false;
   };
+
+  /** True if any ancestor of this card has overflow to scroll along the given axis. */
+  private canAncestorScroll(axis: 'x' | 'y'): boolean {
+    let node = (this.el.nativeElement as HTMLElement).parentElement;
+    while (node && node !== document.body) {
+      const style = getComputedStyle(node);
+      const overflow = axis === 'x' ? style.overflowX : style.overflowY;
+      if (overflow === 'auto' || overflow === 'scroll') {
+        const canScroll =
+          axis === 'x'
+            ? node.scrollWidth > node.clientWidth
+            : node.scrollHeight > node.clientHeight;
+        if (canScroll) return true;
+      }
+      node = node.parentElement;
+    }
+    return false;
+  }
 
   private cancelLongPress(): void {
     if (this.longPressTimer) {

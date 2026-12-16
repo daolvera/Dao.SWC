@@ -1,14 +1,16 @@
-<div class="layout-container">
+<div class="layout-container" [class.full-bleed]="fullBleed()">
   <app-header></app-header>
   <app-sidebar></app-sidebar>
 
   <main class="main-content">
-    <div class="container py-4">
+    <div [class]="fullBleed() ? 'full-bleed-content' : 'container py-4'">
       <ng-content></ng-content>
     </div>
   </main>
 
-  <app-footer></app-footer>
+  @if (!fullBleed()) {
+    <app-footer></app-footer>
+  }
   <app-spinner></app-spinner>
   <app-notifications></app-notifications>
 </div>
